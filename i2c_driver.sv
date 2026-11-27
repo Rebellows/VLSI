@@ -37,15 +37,26 @@ module i2c_driver
             case (current_state)
 
                 IDLE: begin
+                    bit_end <= 0;
+                    bit_cnt <= 0;
+                    ack_ok  <= 0;
+                    scl     <= 1;
+                    sda     <= 1;
 
                 end
                 
                 START: begin
-
+                    bit_end <= 1;
+                    bit_cnt <= 0;
+                    ack_ok  <= 0;
+                    scl     <= 1;
+                    sda     <= 0;
+                    bit_cnt <= bit_cnt + 1;
                 end
                 
                 ADDR: begin
-
+                    if (bit_cnt == 7) bit_end <= 1;
+                    bit_cnt <= bit_cnt + 1;
                 end
                 
                 ACK_ADDR: begin

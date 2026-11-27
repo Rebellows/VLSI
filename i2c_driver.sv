@@ -11,12 +11,15 @@ module i2c_driver
 
 // sart -> manda endereço -> r/!w -> ack do perif -> se r: le do endereco / se !w: escreve no endereco -> depois do ack do perif pode ou nao mandar stop condition
 
-    typedef enum logic [1:0] {
-        IDLE            = 2'b00,
-        START           = 2'b01,
-        BUSY            = 2'b10,
-        STOP            = 2'b11
+    typedef enum logic [2:0] {
+        IDLE, START, ADDR, ACK_ADDR, DATA, ACK_DATA, STOP
     } state_t;
+    
+    state_t current_state, next_state;   
+    
+    logic       bit_end;   // tick && phase == 3
+    logic [2:0] bit_cnt;
+    logic       ack_ok;  
 
     always_ff @(posedge clock or posedge reset) begin
         if (reset) begin
@@ -36,19 +39,31 @@ module i2c_driver
                 IDLE: begin
 
                 end
-
+                
                 START: begin
 
                 end
-
-                BUSY: begin
                 
-                end
+                ADDR: begin
 
+                end
+                
+                ACK_ADDR: begin
+
+                end
+                
+                DATA: begin
+
+                end
+                
+                ACK_DATA: begin
+
+                end
+                
                 STOP: begin
 
                 end
-
+                
                 default: begin
 
                 end
@@ -59,31 +74,16 @@ module i2c_driver
 
     always_comb begin
         next_state = current_state;
-
         case (current_state)
-
-            IDLE: begin
-                if (enable) next_state = START;
-            end
-
-            START: begin
-                if (!sda && scl) next_state = BUSY;
-            end
-
-            BUSY: begin
-                if (sda && scl) next_state = STOP;
-            end
-
-            STOP: begin
-                next_state = IDLE;
-            end
-
-            default: begin
-                next_state = IDLE;
-            end
-
+            IDLE:     if (enable)                    next_state = START;
+            START:    if (bit_end)                   next_state = ADDR;
+            ADDR:     if (bit_end && bit_cnt == 0)   next_state = ACK_ADDR;
+            ACK_ADDR: if (bit_end)                   next_state = ack_ok ? DATA : STOP;
+            DATA:     if (bit_end && bit_cnt == 0)   next_state = ACK_DATA;
+            ACK_DATA: if (bit_end)                   next_state = STOP;
+            STOP:     if (bit_end)                   next_state = IDLE;
+            default:                                 next_state = IDLE;
         endcase
-
     end
-
+    
 endmodule
